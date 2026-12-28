@@ -46,7 +46,23 @@ function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function hurt(){if(!running||players.some(p=>p.invuln>0))return;lives--;if(lives<=0){hud();finish(false);return;}players.forEach((p,i)=>{p.x=55+i*45;p.y=groundY-p.h-3;p.vx=p.vy=0;p.grounded=false;p.invuln=1.5;});hud();}
 function overGap(p){let c=p.x+p.w/2;return world().gaps.some(([a,b])=>c>a&&c<b);}
 function updatePlayer(p,left,right,dt){p.invuln=Math.max(0,p.invuln-dt);p.vx=((right?1:0)-(left?1:0))*270;p.x=Math.max(0,Math.min(world().length-p.w,p.x+p.vx*dt));let old=p.y+p.h;p.vy+=1650*dt;p.y+=p.vy*dt;p.grounded=false;if(!overGap(p)&&p.vy>=0&&old<=groundY+2&&p.y+p.h>=groundY){p.y=groundY-p.h;p.vy=0;p.grounded=true;}for(const [x,w,h] of world().platforms){let py=groundY-h;if(p.x+p.w>x&&p.x<x+w&&p.vy>=0&&old<=py+3&&p.y+p.h>=py){p.y=py-p.h;p.vy=0;p.grounded=true;}}}
-function update(dt){if(!running)return;dt=Math.min(dt,.033);updatePlayer(players[0],keys.p1Left,keys.p1Right,dt);if(twoPlayers)updatePlayer(players[1],keys.p2Left,keys.p2Right,dt);let team=twoPlayers?players:[players[0]];for(const c of pickups){if(!c.got&&team.some(p=>hit(p,{x:c.x-10,y:c.y-12,w:20,h:24}))){c.got=true;coins++;hud();}}for(const e of enemies){if(!e.alive)continue;e.x+=e.dir*e.speed*dt;if(e.x<e.min||e.x>e.max){e.dir*=-1;e.x=Math.max(e.min,Math.min(e.max,e.x));}let box={x:e.x,y:groundY-30,w:32,h:30};for(const p of team){if(!hit(p,box))continue;let prev=p.y+p.h-p.vy*dt;if(p.vy>80&&prev<box.y+13){e.alive=false;p.vy=-350;}else hurt();break;}}if(team.some(p=>p.y>viewH+70))hurt();hud();}
+function update(dt){
+if(!running)return;
+dt=Math.min(dt,.033);
+updatePlayer(players[0],keys.p1Left,keys.p1Right,dt);
+if(twoPlayers)updatePlayer(players[1],keys.p2Left,keys.p2Right,dt);
+let team=twoPlayers?players:[players[0]];
+for(const c of pickups){if(!c.got&&team.some(p=>hit(p,{x:c.x-10,y:c.y-12,w:20,h:24}))){c.got=true;coins++;hud();}}
+for(const e of enemies){
+if(!e.alive)continue;
+e.x+=e.dir*e.speed*dt;
+if(e.x<e.min||e.x>e.max){e.dir*=-1;e.x=Math.max(e.min,Math.min(e.max,e.x));}
+let box={x:e.x,y:groundY-30,w:32,h:30};
+for(const p of team){if(!hit(p,box))continue;let prev=p.y+p.h-p.vy*dt;if(p.vy>80&&prev<box.y+13){e.alive=false;p.vy=-350;}else hurt();break;}
+}
+if(team.some(p=>p.y>groundY))hurt();
+hud();
+}
 function background(theme,camera){let g=ctx.createLinearGradient(0,0,0,viewH);g.addColorStop(0,theme[0]);g.addColorStop(1,theme[1]);ctx.fillStyle=g;ctx.fillRect(0,0,viewW,viewH);for(let i=0;i<7;i++){let x=i*280-(camera*.18%280);ctx.fillStyle=theme[2];ctx.beginPath();ctx.ellipse(x+110,groundY+8,150,88,0,Math.PI,Math.PI*2);ctx.fill();}ctx.fillStyle='#ffffffdd';for(let i=0;i<5;i++){let x=((i*220-camera*.12)%(viewW+240)+viewW+240)%(viewW+240)-80,y=55+i%3*38;ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.arc(x+24,y-9,25,0,Math.PI*2);ctx.arc(x+48,y,18,0,Math.PI*2);ctx.fill();}}
 function ground(a,b,theme,camera){let x=a-camera,w=b-a;if(x>viewW||x+w<0)return;ctx.fillStyle=theme[4];ctx.fillRect(x,groundY,w,12);ctx.fillStyle=theme[3];ctx.fillRect(x,groundY+12,w,viewH-groundY);}
 function drawPlayer(p,camera,n){if(p.invuln>0&&Math.floor(p.invuln*12)%2===0)return;let x=p.x-camera,y=p.y;ctx.fillStyle='#173d4d';ctx.fillRect(x+4,y+40,11,6);ctx.fillRect(x+20,y+40,11,6);ctx.fillStyle='#f07a3d';ctx.fillRect(x+6,y+7,23,9);ctx.fillRect(x+2,y+13,30,5);ctx.fillStyle='#f3bd8e';ctx.fillRect(x+8,y+15,20,17);ctx.fillStyle='#293449';ctx.fillRect(x+13,y+21,3,4);ctx.fillRect(x+22,y+21,3,4);ctx.fillStyle='#70443c';ctx.fillRect(x+13,y+28,11,3);ctx.fillStyle=p.shirt;ctx.fillRect(x+5,y+31,25,13);ctx.fillStyle=p.bag;ctx.fillRect(x+26,y+33,8,11);if(twoPlayers){ctx.fillStyle='white';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('P'+n,x+p.w/2,y-3);ctx.textAlign='left';}}
